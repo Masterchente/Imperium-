@@ -8,18 +8,16 @@ import QRCode from 'qrcode'
 
 export default function ReceiveQRPage() {
   const searchParams = useSearchParams()
+  const qrPaymentUrl = searchParams.get("qr") || "" // URL del incoming payment
   const amount = searchParams.get("amount") || "0.00"
-  const wallet = searchParams.get("wallet") || "Wallet no especificada"
   const description = searchParams.get("description") || "Pago IMPERIUM"
   const walletAddress = searchParams.get("walletAddress") || ""
-  const walletType = searchParams.get("walletType") || ""
   
   console.log("📥 Parámetros recibidos en QR:", {
+    qrPaymentUrl,
     amount,
-    wallet,
     description,
-    walletAddress,
-    walletType
+    walletAddress
   })
   
   const [timeLeft, setTimeLeft] = useState(300) // 5 minutos
@@ -30,7 +28,7 @@ export default function ReceiveQRPage() {
   // Generar QR cuando carga el componente
   useEffect(() => {
     generateQRCode()
-  }, [amount, wallet, description])
+  }, [amount, description, qrPaymentUrl])
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -48,29 +46,25 @@ export default function ReceiveQRPage() {
         throw new Error("Monto no válido")
       }
       
-      if (!wallet) {
-        throw new Error("Wallet no especificada")
+      if (!qrPaymentUrl) {
+        throw new Error("URL de pago no disponible")
       }
       
-      // Crear el objeto JSON con los datos del pago (estructura simplificada)
+      // Crear el objeto JSON con los datos del pago según los requerimientos
       const paymentData = {
-        // Datos principales
-        type: "IMPERIUM_PAYMENT_REQUEST",
-        version: "1.0",
+        // URL del incoming payment (principal)
+        walletURL: qrPaymentUrl,
         
         // Datos del pago
         amount: parseFloat(amount),
-        currency: walletType || "USD",
         description: description || "Pago IMPERIUM",
         
-        // Datos de la wallet
-        wallet_name: wallet,
-        wallet_address: walletAddress || "",
-        wallet_type: walletType || "",
+        // Cuenta que recibirá el pago
+        receivingAccount: walletAddress,
         
-        // Metadatos
-        payment_id: `PAY_${Date.now()}`,
-        recipient: "Usuario IMPERIUM",
+        // Metadatos adicionales
+        type: "INTERLEDGER_PAYMENT",
+        version: "1.0",
         created_at: new Date().toISOString(),
         expires_at: new Date(Date.now() + 5 * 60 * 1000).toISOString()
       }
@@ -79,13 +73,12 @@ export default function ReceiveQRPage() {
       const jsonString = JSON.stringify(paymentData)
       
       // Logging detallado
-      console.log("📦 Datos originales para QR:")
+      console.log("📦 Datos para QR (Interledger Payment):")
       console.table({
+        walletURL: qrPaymentUrl,
         amount: amount,
-        wallet: wallet,
         description: description,
-        walletAddress: walletAddress,
-        walletType: walletType
+        receivingAccount: walletAddress
       })
       
       console.log("📋 Objeto JSON completo:", paymentData)
@@ -106,7 +99,7 @@ export default function ReceiveQRPage() {
         quality: 1.0, // Máxima calidad
         margin: 2, // Margen más amplio
         color: {
-          dark: '#2EE59D', // Color verde
+          dark: '#000000', // Color negro
           light: '#FFFFFF' // Fondo blanco
         },
         width: 300 // Tamaño más grande para mejor legibilidad
@@ -243,7 +236,7 @@ export default function ReceiveQRPage() {
 
   const downloadCanvas = (canvas: HTMLCanvasElement) => {
     const timestamp = new Date().toISOString().split('T')[0]
-    const filename = `QR_Imperium_${amount}_${wallet}_${timestamp}.png`
+    const filename = `QR_Imperium_${amount}_${timestamp}.png`
     
     const link = document.createElement('a')
     link.download = filename
@@ -324,16 +317,6 @@ export default function ReceiveQRPage() {
             <span className="text-gray-600">Monto:</span>
             <span className="font-medium text-green-600">${amount}</span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-gray-600">Wallet:</span>
-            <span className="font-medium">{wallet}</span>
-          </div>
-          {walletType && (
-            <div className="flex justify-between">
-              <span className="text-gray-600">Tipo:</span>
-              <span className="font-medium text-blue-600">{walletType}</span>
-            </div>
-          )}
           <div className="flex justify-between">
             <span className="text-gray-600">Descripción:</span>
             <span className="font-medium">{description}</span>
