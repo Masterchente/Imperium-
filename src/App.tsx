@@ -33,6 +33,7 @@ function App() {
 
 const appContainerStyle: React.CSSProperties = {
   fontFamily: 'Arial, sans-serif',
+  width: '100%',
   maxWidth: '400px',
   margin: '0 auto',
   border: '1px solid #ccc',
