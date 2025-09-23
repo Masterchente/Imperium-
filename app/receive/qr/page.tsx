@@ -10,18 +10,14 @@ export default function ReceiveQRPage() {
   const searchParams = useSearchParams()
   const qrPaymentUrl = searchParams.get("qr") || "" // URL del incoming payment
   const amount = searchParams.get("amount") || "0.00"
-  const wallet = searchParams.get("wallet") || "Wallet no especificada"
   const description = searchParams.get("description") || "Pago IMPERIUM"
   const walletAddress = searchParams.get("walletAddress") || ""
-  const walletType = searchParams.get("walletType") || ""
   
   console.log("📥 Parámetros recibidos en QR:", {
     qrPaymentUrl,
     amount,
-    wallet,
     description,
-    walletAddress,
-    walletType
+    walletAddress
   })
   
   const [timeLeft, setTimeLeft] = useState(300) // 5 minutos
@@ -32,7 +28,7 @@ export default function ReceiveQRPage() {
   // Generar QR cuando carga el componente
   useEffect(() => {
     generateQRCode()
-  }, [amount, wallet, description])
+  }, [amount, description, qrPaymentUrl])
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -103,7 +99,7 @@ export default function ReceiveQRPage() {
         quality: 1.0, // Máxima calidad
         margin: 2, // Margen más amplio
         color: {
-          dark: '#2EE59D', // Color verde
+          dark: '#000000', // Color negro
           light: '#FFFFFF' // Fondo blanco
         },
         width: 300 // Tamaño más grande para mejor legibilidad
@@ -240,7 +236,7 @@ export default function ReceiveQRPage() {
 
   const downloadCanvas = (canvas: HTMLCanvasElement) => {
     const timestamp = new Date().toISOString().split('T')[0]
-    const filename = `QR_Imperium_${amount}_${wallet}_${timestamp}.png`
+    const filename = `QR_Imperium_${amount}_${timestamp}.png`
     
     const link = document.createElement('a')
     link.download = filename
@@ -321,16 +317,6 @@ export default function ReceiveQRPage() {
             <span className="text-gray-600">Monto:</span>
             <span className="font-medium text-green-600">${amount}</span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-gray-600">Wallet:</span>
-            <span className="font-medium">{wallet}</span>
-          </div>
-          {walletType && (
-            <div className="flex justify-between">
-              <span className="text-gray-600">Tipo:</span>
-              <span className="font-medium text-blue-600">{walletType}</span>
-            </div>
-          )}
           <div className="flex justify-between">
             <span className="text-gray-600">Descripción:</span>
             <span className="font-medium">{description}</span>

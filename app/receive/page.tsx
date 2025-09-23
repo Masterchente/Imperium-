@@ -137,10 +137,8 @@ export default function ReceivePage() {
         const params = new URLSearchParams({
           qr: result.qrData.walletURL, // URL del incoming payment
           amount: result.qrData.amount,
-          wallet: walletName,
           description: result.qrData.description,
-          walletAddress: result.qrData.receivingAccount,
-          walletType: "CRYPTO"
+          walletAddress: result.qrData.receivingAccount
         })
         
         console.log("📱 Navegando a QR con datos:", result.qrData)
