@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { ImperiumLogo } from "@/components/imperium-logo"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Eye, EyeOff } from "lucide-react"
@@ -31,7 +30,11 @@ export default function RegisterPage() {
     <div className="flex flex-col items-center justify-center min-h-screen bg-white p-6">
       <div className="w-full max-w-sm space-y-6">
         <div className="flex flex-col items-center space-y-4">
-          <ImperiumLogo className="w-16 h-16" />
+          <img 
+            src="/logo_sin_letra.png" 
+            alt="Imperium Logo" 
+            className="w-48 h-48"
+          />
         </div>
 
         <div className="space-y-4">
@@ -84,12 +87,8 @@ export default function RegisterPage() {
             </button>
           </div>
 
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-gray-600">Min de 8 caracteres</span>
-            <div className="flex items-center space-x-2">
-              <input type="checkbox" className="rounded border-gray-300" />
-              <span className="text-gray-600">Mostrar</span>
-            </div>
+          <div className="flex items-center justify-start">
+            <span className="text-gray-500 text-xs">Min de 8 caracteres</span>
           </div>
 
           <div className="relative">
@@ -120,12 +119,12 @@ export default function RegisterPage() {
         <div className="text-center">
           <button
             onClick={() => (window.location.href = "/auth/login")}
-            className="text-sm text-gray-600 hover:text-gray-800"
+            className="text-sm text-gray-600 hover:text-green-600 transition-all duration-200 hover:scale-105 hover:font-medium"
           >
-            Ya tiene cuenta? Inicia Ahora
+            ¿ Ya tiene cuenta ? <span className="text-green-500 font-medium hover:text-green-600">Inicia Ahora</span>
           </button>
         </div>
       </div>
-    </div>
-  )
+    </div>
+  )
 }

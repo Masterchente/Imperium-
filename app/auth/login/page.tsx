@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { ImperiumLogo } from "@/components/imperium-logo"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Eye, EyeOff } from "lucide-react"
@@ -12,75 +11,72 @@ export default function LoginPage() {
   const [password, setPassword] = useState("")
 
   const handleLogin = () => {
-    // Simulate login - redirect to dashboard
     window.location.href = "/dashboard"
   }
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-white p-6">
+    <div className="flex flex-col items-center justify-center min-h-screen bg-[#FFF9F7] px-6">
       <div className="w-full max-w-sm space-y-8">
-        <div className="flex flex-col items-center space-y-6">
-          <ImperiumLogo className="w-20 h-20" />
+        {/* Logo */}
+        <div className="flex justify-center mb-15">
+          <img 
+            src="/logo_sin_letra.png" 
+            alt="Imperium Logo" 
+            className="w-48 h-48"
+          />
         </div>
 
+        {/* Inputs */}
         <div className="space-y-4">
+          {/* Usuario o Email */}
           <div className="relative">
             <Input
               type="email"
               placeholder="Usuario o Email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-4 py-3 border border-gray-300 rounded-xl bg-white text-gray-800 placeholder-gray-500 focus:border-green-500 focus:ring-1 focus:ring-green-500"
+              className="w-full px-4 py-3 border border-gray-300 rounded-full bg-white text-gray-800 placeholder-gray-400 focus:border-green-400 focus:ring-1 focus:ring-green-400"
             />
-            <div className="absolute left-3 top-3 text-gray-400">
-              <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                <path d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" />
-              </svg>
-            </div>
           </div>
 
+          {/* Contraseña */}
           <div className="relative">
             <Input
               type={showPassword ? "text" : "password"}
               placeholder="Contraseña"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-4 py-3 border border-gray-300 rounded-xl bg-white text-gray-800 placeholder-gray-500 focus:border-green-500 focus:ring-1 focus:ring-green-500 pr-12"
+              className="w-full px-4 py-3 border border-gray-300 rounded-full bg-white text-gray-800 placeholder-gray-400 focus:border-green-400 focus:ring-1 focus:ring-green-400 pr-12"
             />
-            <div className="absolute left-3 top-3 text-gray-400">
-              <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                <path
-                  fillRule="evenodd"
-                  d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z"
-                  clipRule="evenodd"
-                />
-              </svg>
-            </div>
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-3 text-gray-400 hover:text-gray-600"
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
             >
               {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
             </button>
           </div>
 
+          {/* Olvidaste tu contraseña */}
           <div className="text-right">
-            <button className="text-sm text-green-600 hover:text-green-700">¿Olvidaste tu contraseña?</button>
+            <button className="text-sm text-green-600 hover:text-green-700 underline">
+              ¿Olvidaste tu contraseña?
+            </button>
           </div>
         </div>
 
+        {/* Botones */}
         <div className="space-y-3">
           <Button
             onClick={handleLogin}
-            className="w-full bg-green-500 hover:bg-green-600 text-white font-medium py-3 rounded-xl"
+            className="w-full bg-[#2EE59D] hover:bg-[#24cd8c] text-white font-semibold text-lg py-3 rounded-full shadow-md"
           >
             Entrar
           </Button>
 
           <Button
             onClick={() => (window.location.href = "/auth/register")}
-            className="w-full bg-green-500 hover:bg-green-600 text-white font-medium py-3 rounded-xl"
+            className="w-full bg-[#2EE59D] hover:bg-[#24cd8c] text-white font-semibold text-lg py-3 rounded-full shadow-md"
           >
             Regístrate
           </Button>
