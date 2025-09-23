@@ -34,10 +34,21 @@ body {
   background-color: var(--alice-blue);
 }
 
+#root {
+  font-family: 'Arial, sans-serif';
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
+  border: 1px solid #ccc;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: #f8f8f8;
+}
+
 @media (min-width: 768px) {
   #root {
     max-width: 600px;
-    margin: 0 auto;
     border: none;
     box-shadow: 0 0 20px rgba(0,0,0,0.1);
   }

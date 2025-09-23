@@ -14,33 +14,19 @@ import './App.css'
 function App() {
   return (
     <Router>
-      <div style={appContainerStyle}>
-        <Routes>
-          <Route path="/" element={<WelcomeScreen />} />
-          <Route path="/login" element={<LoginScreen />} />
-          <Route path="/register" element={<RegisterScreen />} />
-          <Route path="/home" element={<HomeScreen />} />
-          <Route path="/pay" element={<PayScreen />} />
-          <Route path="/confirm-payment" element={<ConfirmPaymentScreen />} />
-          <Route path="/payment-success" element={<PaymentSuccessScreen />} />
-          <Route path="/receive" element={<ReceiveScreen />} />
-          <Route path="/movements" element={<MovementsScreen />} />
-        </Routes>
-      </div>
+      <Routes>
+        <Route path="/" element={<WelcomeScreen />} />
+        <Route path="/login" element={<LoginScreen />} />
+        <Route path="/register" element={<RegisterScreen />} />
+        <Route path="/home" element={<HomeScreen />} />
+        <Route path="/pay" element={<PayScreen />} />
+        <Route path="/confirm-payment" element={<ConfirmPaymentScreen />} />
+        <Route path="/payment-success" element={<PaymentSuccessScreen />} />
+        <Route path="/receive" element={<ReceiveScreen />} />
+        <Route path="/movements" element={<MovementsScreen />} />
+      </Routes>
     </Router>
   )
-}
-
-const appContainerStyle: React.CSSProperties = {
-  fontFamily: 'Arial, sans-serif',
-  width: '100%',
-  maxWidth: '400px',
-  margin: '0 auto',
-  border: '1px solid #ccc',
-  minHeight: '100vh',
-  display: 'flex',
-  flexDirection: 'column',
-  backgroundColor: '#f8f8f8',
 }
 
 export default App
