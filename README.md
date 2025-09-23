@@ -36,9 +36,7 @@ Imperium Wallet is a digital wallet application that leverages the Interledger P
 - Real-time notifications and updates.
 
 ## Responsibilities
-- **Frontend Development**: [Team Member 1] - Implement UI components, pages (dashboard, pay, receive, transactions), and QR functionality.
-- **Backend Integration**: [Team Member 2] - Set up Supabase database schema, authentication, and API endpoints.
-- **Payment Logic**: [Team Member 3] - Integrate Interledger Protocol for payment processing.
-- **Testing and Deployment**: [Team Member 4] - Handle testing, bug fixes, and deployment on Vercel.
-
-*Note: Assign specific team members based on your hackathon team composition.*
+- **Frontend Development**: Vicente Jimenez - Implement UI components, pages (dashboard, pay, receive, transactions), and QR functionality.
+- **Backend Integration**: Efren Jimenez - Set up Supabase database schema, authentication, and API endpoints.
+- **Payment Logic**: Coyote Reynoso - Integrate Interledger Protocol for payment processing.
+- **Testing and Deployment**: Jimena Melendez - Handle testing, bug fixes, and deployment on Vercel.
