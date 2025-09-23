@@ -19,7 +19,39 @@ export default function ReceivePage() {
   ]
 
   const handleGenerateQR = () => {
-    window.location.href = `/receive/qr?amount=${amount}`
+    // Validar que todos los datos necesarios estén completos
+    if (!amount || amount === "0.00") {
+      alert("Por favor, ingresa un monto válido")
+      return
+    }
+    
+    if (!selectedWallet) {
+      alert("Por favor, selecciona una wallet")
+      return
+    }
+
+    // Obtener datos de la wallet seleccionada
+    const walletData = userWallets.find(w => w.id === selectedWallet)
+    const walletName = walletData ? walletData.name : "Wallet desconocida"
+    
+    // Crear URL con todos los parámetros
+    const params = new URLSearchParams({
+      amount: amount,
+      wallet: walletName,
+      description: description || `Pago a ${walletName}`,
+      walletAddress: walletData?.address || "",
+      walletType: walletData?.type || ""
+    })
+    
+    console.log("📤 Navegando a QR con datos:", {
+      amount,
+      wallet: walletName,
+      description: description || `Pago a ${walletName}`,
+      walletAddress: walletData?.address,
+      walletType: walletData?.type
+    })
+    
+    window.location.href = `/receive/qr?${params.toString()}`
   }
 
   const handleCopyWallet = () => {
