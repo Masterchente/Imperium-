@@ -13,12 +13,16 @@ export default function ReceivePage() {
   const [showWalletDropdown, setShowWalletDropdown] = useState(false)
   const [userWallets, setUserWallets] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [debugInfo, setDebugInfo] = useState("")
 
   // 🔹 Obtener wallets reales del usuario autenticado
   useEffect(() => {
     const fetchWallets = async () => {
       try {
         const { data: { user } } = await supabase.auth.getUser()
+        console.log("🔐 Usuario autenticado:", user?.id)
+        setDebugInfo(prev => prev + `🔐 Usuario: ${user?.id || 'NO AUTENTICADO'}\n`)
+        
         if (!user) {
           alert("Debes iniciar sesión")
           return
@@ -31,7 +35,11 @@ export default function ReceivePage() {
 
         if (error) {
           console.error("Error al traer wallets:", error)
+          setDebugInfo(prev => prev + `❌ Error BD: ${error.message}\n`)
         } else {
+          console.log("🔍 Wallets obtenidas de la BD:", data)
+          setDebugInfo(prev => prev + `✅ Wallets encontradas: ${data?.length || 0}\n`)
+          setDebugInfo(prev => prev + `📋 Wallets: ${JSON.stringify(data, null, 2)}\n`)
           setUserWallets(data || [])
         }
       } catch (err) {
@@ -44,41 +52,71 @@ export default function ReceivePage() {
     fetchWallets()
   }, [])
 
-  const handleGenerateQR = () => {
-    // Validar que todos los datos necesarios estén completos
-    if (!amount || amount === "0.00") {
-      alert("Por favor, ingresa un monto válido")
-      return
-    }
-    
-    if (!selectedWallet) {
-      alert("Por favor, selecciona una wallet")
+  const handleGenerateQR = async () => {
+  setDebugInfo(prev => prev + `🎯 Generando QR...\n`)
+  setDebugInfo(prev => prev + `💰 Amount: ${amount}\n`)
+  setDebugInfo(prev => prev + `🔑 Selected ID: ${selectedWallet}\n`)
+  setDebugInfo(prev => prev + `📚 Wallets total: ${userWallets.length}\n`)
+
+  if (!amount || parseFloat(amount) <= 0) {
+    setDebugInfo(prev => prev + `❌ Monto inválido\n`)
+    alert("Por favor, ingresa un monto válido")
+    return
+  }
+
+  const wallet = userWallets.find(w => {
+    const match = w.id.toString() === selectedWallet
+    setDebugInfo(prev => prev + `🔍 ${w.id} vs ${selectedWallet} = ${match}\n`)
+    return match
+  })
+  
+  setDebugInfo(prev => prev + `🎯 Wallet encontrada: ${wallet ? 'SÍ' : 'NO'}\n`)
+  
+  if (!wallet) {
+    setDebugInfo(prev => prev + `❌ No se encontró la wallet\n`)
+    alert("Por favor, selecciona una wallet válida")
+    return
+  }
+
+  try {
+    const response = await fetch("/api/generate-payment", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        amount,
+        description: description || "Pago generado desde Imperium",
+        walletUrl: wallet.url || "https://wallet.interledger-test.dev/",
+        apiKey: wallet.api_key
+      })
+    })
+
+    if (!response.ok) {
+      const errorText = await response.text()
+      console.error("❌ Error al generar el pago:", errorText)
+      alert("Hubo un error al generar el código QR")
       return
     }
 
-    // Obtener datos de la wallet seleccionada
-    const walletData = userWallets.find(w => w.id.toString() === selectedWallet)
-    const walletName = walletData ? walletData.name : "Wallet desconocida"
-    
-    // Crear URL con todos los parámetros
+    const result = await response.json()
+    console.log("✅ Payment generado:", result.paymentUrl)
+
     const params = new URLSearchParams({
-      amount: amount,
-      wallet: walletName,
-      description: description || `Pago a ${walletName}`,
-      walletAddress: walletData?.url || "",
-      walletType: "CRYPTO"
-    })
-    
-    console.log("📤 Navegando a QR con datos:", {
+      qr: result.paymentUrl,
       amount,
-      wallet: walletName,
-      description: description || `Pago a ${walletName}`,
-      walletAddress: walletData?.url,
+      wallet: wallet.name,
+      description: description || "",
+      walletAddress: wallet.url,
       walletType: "CRYPTO"
     })
-    
+
     window.location.href = `/receive/qr?${params.toString()}`
+  } catch (error) {
+    console.error("❌ Error en la solicitud:", error)
+    alert("No se pudo conectar al servidor de pagos")
   }
+}
 
   const handleCopyWallet = () => {
     const wallet = userWallets.find(w => w.id.toString() === selectedWallet)
@@ -113,6 +151,22 @@ export default function ReceivePage() {
       </div>
 
       <div className="flex flex-col items-center justify-center p-6 space-y-8 mt-4">
+        
+        {/* Panel de Debug - Temporal */}
+        {debugInfo && (
+          <div className="w-full max-w-sm bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+            <h3 className="text-xs font-bold text-yellow-800 mb-2">🐛 Debug Info:</h3>
+            <pre className="text-xs text-yellow-700 whitespace-pre-wrap overflow-auto max-h-32">
+              {debugInfo}
+            </pre>
+            <button 
+              onClick={() => setDebugInfo("")}
+              className="text-xs text-yellow-600 hover:text-yellow-800 mt-2"
+            >
+              Limpiar logs
+            </button>
+          </div>
+        )}
         
         <div className="text-center space-y-3">
           <div className="w-16 h-16 mx-auto rounded-full bg-green-50 flex items-center justify-center mb-2">
@@ -192,6 +246,8 @@ export default function ReceivePage() {
                       <button
                         key={wallet.id}
                         onClick={() => {
+                          console.log("🔍 Seleccionando wallet:", wallet.id, "Tipo:", typeof wallet.id)
+                          setDebugInfo(prev => prev + `🔄 Seleccionada: ${wallet.name} (ID: ${wallet.id})\n`)
                           setSelectedWallet(wallet.id.toString())
                           setShowWalletDropdown(false)
                         }}
