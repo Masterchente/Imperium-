@@ -8,6 +8,7 @@ import QRCode from 'qrcode'
 
 export default function ReceiveQRPage() {
   const searchParams = useSearchParams()
+  const qrPaymentUrl = searchParams.get("qr") || "" // URL del incoming payment
   const amount = searchParams.get("amount") || "0.00"
   const wallet = searchParams.get("wallet") || "Wallet no especificada"
   const description = searchParams.get("description") || "Pago IMPERIUM"
@@ -15,6 +16,7 @@ export default function ReceiveQRPage() {
   const walletType = searchParams.get("walletType") || ""
   
   console.log("📥 Parámetros recibidos en QR:", {
+    qrPaymentUrl,
     amount,
     wallet,
     description,
@@ -48,29 +50,25 @@ export default function ReceiveQRPage() {
         throw new Error("Monto no válido")
       }
       
-      if (!wallet) {
-        throw new Error("Wallet no especificada")
+      if (!qrPaymentUrl) {
+        throw new Error("URL de pago no disponible")
       }
       
-      // Crear el objeto JSON con los datos del pago (estructura simplificada)
+      // Crear el objeto JSON con los datos del pago según los requerimientos
       const paymentData = {
-        // Datos principales
-        type: "IMPERIUM_PAYMENT_REQUEST",
-        version: "1.0",
+        // URL del incoming payment (principal)
+        walletURL: qrPaymentUrl,
         
         // Datos del pago
         amount: parseFloat(amount),
-        currency: walletType || "USD",
         description: description || "Pago IMPERIUM",
         
-        // Datos de la wallet
-        wallet_name: wallet,
-        wallet_address: walletAddress || "",
-        wallet_type: walletType || "",
+        // Cuenta que recibirá el pago
+        receivingAccount: walletAddress,
         
-        // Metadatos
-        payment_id: `PAY_${Date.now()}`,
-        recipient: "Usuario IMPERIUM",
+        // Metadatos adicionales
+        type: "INTERLEDGER_PAYMENT",
+        version: "1.0",
         created_at: new Date().toISOString(),
         expires_at: new Date(Date.now() + 5 * 60 * 1000).toISOString()
       }
@@ -79,13 +77,12 @@ export default function ReceiveQRPage() {
       const jsonString = JSON.stringify(paymentData)
       
       // Logging detallado
-      console.log("📦 Datos originales para QR:")
+      console.log("📦 Datos para QR (Interledger Payment):")
       console.table({
+        walletURL: qrPaymentUrl,
         amount: amount,
-        wallet: wallet,
         description: description,
-        walletAddress: walletAddress,
-        walletType: walletType
+        receivingAccount: walletAddress
       })
       
       console.log("📋 Objeto JSON completo:", paymentData)

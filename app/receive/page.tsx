@@ -19,8 +19,25 @@ export default function ReceivePage() {
     const fetchWallets = async () => {
       try {
         const { data: { user } } = await supabase.auth.getUser()
+        
         if (!user) {
-          alert("Debes iniciar sesión")
+          // Si no hay usuario, usar wallets de demostración
+          console.log("ℹ️ No user authenticated, using demo wallets")
+          setUserWallets([
+            {
+              id: 1,
+              name: "USD Account",
+              url: "$ilp.interledger-test.dev/cuentausd",
+              type: "USD"
+            },
+            {
+              id: 2, 
+              name: "EUR Account",
+              url: "$ilp.interledger-test.dev/cuentaeuros",
+              type: "EUR"
+            }
+          ])
+          setLoading(false)
           return
         }
 
@@ -31,11 +48,41 @@ export default function ReceivePage() {
 
         if (error) {
           console.error("Error al traer wallets:", error)
+          // Usar wallets de demostración en caso de error
+          setUserWallets([
+            {
+              id: 1,
+              name: "USD Account",
+              url: "$ilp.interledger-test.dev/cuentausd",
+              type: "USD"
+            },
+            {
+              id: 2, 
+              name: "EUR Account", 
+              url: "$ilp.interledger-test.dev/cuentaeuros",
+              type: "EUR"
+            }
+          ])
         } else {
           setUserWallets(data || [])
         }
       } catch (err) {
         console.error("Error inesperado:", err)
+        // Usar wallets de demostración en caso de error
+        setUserWallets([
+          {
+            id: 1,
+            name: "USD Account",
+            url: "$ilp.interledger-test.dev/cuentausd", 
+            type: "USD"
+          },
+          {
+            id: 2,
+            name: "EUR Account",
+            url: "$ilp.interledger-test.dev/cuentaeuros",
+            type: "EUR"
+          }
+        ])
       } finally {
         setLoading(false)
       }
@@ -44,7 +91,7 @@ export default function ReceivePage() {
     fetchWallets()
   }, [])
 
-  const handleGenerateQR = () => {
+  const handleGenerateQR = async () => {
     // Validar que todos los datos necesarios estén completos
     if (!amount || amount === "0.00") {
       alert("Por favor, ingresa un monto válido")
@@ -60,34 +107,54 @@ export default function ReceivePage() {
     const walletData = userWallets.find(w => w.id.toString() === selectedWallet)
     const walletName = walletData ? walletData.name : "Wallet desconocida"
     
-    // Crear URL con todos los parámetros
-    const params = new URLSearchParams({
-      amount: amount,
-      wallet: walletName,
-      description: description || `Pago a ${walletName}`,
-      walletAddress: walletData?.url || "",
-      walletType: "CRYPTO"
-    })
-    
-    console.log("📤 Navegando a QR con datos:", {
+    console.log("📤 Generando incoming payment con datos:", {
       amount,
       wallet: walletName,
       description: description || `Pago a ${walletName}`,
       walletAddress: walletData?.url,
-      walletType: "CRYPTO"
     })
-    
-    window.location.href = `/receive/qr?${params.toString()}`
-  }
 
-  const handleCopyWallet = () => {
-    const wallet = userWallets.find(w => w.id.toString() === selectedWallet)
-    if (wallet) {
-      navigator.clipboard.writeText(wallet.url)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
+    try {
+      // Llamar a la API para generar el incoming payment
+      const response = await fetch('/api/generate-payment', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          amount: amount,
+          description: description || `Pago a ${walletName}`,
+          walletAddress: walletData?.url || "",
+        }),
+      })
+
+      const result = await response.json()
+
+      if (result.success) {
+        console.log("✅ Incoming payment creado:", result.incomingPayment)
+        
+        // Crear URL con los datos del QR incluyendo la URL del payment
+        const params = new URLSearchParams({
+          qr: result.qrData.walletURL, // URL del incoming payment
+          amount: result.qrData.amount,
+          wallet: walletName,
+          description: result.qrData.description,
+          walletAddress: result.qrData.receivingAccount,
+          walletType: "CRYPTO"
+        })
+        
+        console.log("📱 Navegando a QR con datos:", result.qrData)
+        window.location.href = `/receive/qr?${params.toString()}`
+      } else {
+        console.error("❌ Error al crear payment:", result.error)
+        alert(`Error: ${result.error}\n${result.details || ''}`)
+      }
+    } catch (error) {
+      console.error("❌ Error en la petición:", error)
+      alert("Error al generar el código de pago. Por favor, intenta de nuevo.")
     }
   }
+
 
   const formatAmount = (value: string) => {
     const formatted = value.replace(/[^\d.]/g, '')
