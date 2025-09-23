@@ -6,12 +6,12 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Search, Settings, User, Edit, Trash2, Plus } from "lucide-react"
 import Image from 'next/image'
-import { supabase } from '../../lib/supabaseClient'
+import { supabase } from '@/lib/supabaseClient'
 
 interface Transaction {
   id: number,
   amount: number,
-  color: string,
+  currency: string,
   type: string,
 }
 
@@ -37,14 +37,12 @@ export default function DashboardPage() {
 
     const { data, error} = await supabase
       .from("transactions")
-      .select("id, amount, color, type")
-      .order("creative_add", { ascending: false })
+      .select("id, amount, currency, type")
+      .order("created_at", { ascending: false })
       .eq("user_id", user.id)
       .limit(3)
 
     if (error) throw error
-
-    console.log(data)
 
     setTransactions(data)
   }
@@ -153,7 +151,7 @@ export default function DashboardPage() {
               {transactions.length > 0 ? transactions.map((transaction) => (
                 <div key={transaction.id} className="flex items-center space-x-3">
                   <div className="w-3 h-3 bg-secondary rounded-full"></div>
-                  <span className={`font-medium text-[${transaction.color}]`}>{formatCurrency(transaction.amount, transaction.type)}</span>
+                  <span className={`font-medium ${transaction.type === "income" ? "text-green-500" : "text-red-500"}`}>{formatCurrency(transaction.amount, transaction.currency)}</span>
                 </div>
               )) : (
                 <div className="flex items-center space-x-3">

@@ -1,56 +1,96 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Card } from "@/components/ui/card"
-import { ArrowLeft, Search, Filter } from "lucide-react"
+import { ArrowLeft } from "lucide-react"
+import { supabase } from "@/lib/supabaseClient"
+import { format } from "path"
+
+interface Transaction {
+  id: number,
+  amount: number,
+  currency: string,
+  type: string,
+  created_at: string,
+  description: string,
+  recipient: string,
+  status: string
+}
+
+interface FilterMonth {
+  value: string,
+  label: string
+}
+
+function formatCurrency(amount: number, currency: string) {
+  return new Intl.NumberFormat('es-MX', {
+    style: 'currency',
+    currency: currency,
+  }).format(amount);
+}
+
+const monthsSpanish = [
+  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+];
 
 export default function TransactionsPage() {
-  const [transactions] = useState([
-    {
-      id: 1,
-      type: "payment",
-      amount: "1000.00",
-      recipient: "Jimena Menendez Medina",
-      description: "Pago Inscripción",
-      date: "2025-09-23", // formato ISO para fácil filtrado
-      time: "14:30",
-      status: "completed",
-      folio: "ENT 333",
-    },
-    {
-      id: 2,
-      type: "received",
-      amount: "590.00",
-      sender: "Carlos Rodriguez",
-      description: "Pago de servicios",
-      date: "2025-09-22",
-      time: "10:15",
-      status: "completed",
-      folio: "REC 445",
-    },
-    {
-      id: 3,
-      type: "payment",
-      amount: "250.00",
-      recipient: "Maria Lopez",
-      description: "Transferencia",
-      date: "2025-08-21",
-      time: "16:45",
-      status: "completed",
-      folio: "ENT 334",
-    },
-    {
-      id: 4,
-      type: "received",
-      amount: "1500.00",
-      sender: "Ana Martinez",
-      description: "Pago de renta",
-      date: "2025-07-20",
-      time: "09:00",
-      status: "completed",
-      folio: "REC 446",
-    },
-  ])
+  const [transactions, setTransactions] = useState<Transaction[]>([])
+  const [months, setMonths] = useState<FilterMonth[]>([])
+
+  const loadTransactions = async () => {
+    const { data: { user } } = await supabase.auth.getUser()
+
+    if(!user?.id) throw new Error("User not Found")
+
+    const { data, error} = await supabase
+      .from("transactions")
+      .select()
+      .order("created_at", { ascending: false })
+      .eq("user_id", user.id)
+
+    if (error) throw error
+
+    console.log(data)
+
+    setTransactions(data)
+  }
+
+  const loadDates = async () => {
+    const { data: { user } } = await supabase.auth.getUser()
+
+    if(!user?.id) throw new Error("User not Found")
+
+    const { data, error} = await supabase
+      .from("transactions")
+      .select("created_at")
+      .eq("user_id", user.id)
+
+    if (error) throw error
+
+    const uniqueMonthYears = new Set<FilterMonth>();
+
+    uniqueMonthYears.add({ value: "all", label: "Todos"})
+
+    data.forEach(transaction => {
+      const date = new Date(transaction.created_at);
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0'); // Mes en formato MM
+      const monthYear = `${year}-${month}`;
+      const monthIndex = parseInt(month, 10) - 1; // Mes es 1-based, arreglo es 0-based
+      const monthYearLabel = `${monthsSpanish[monthIndex]} ${year}`;
+      uniqueMonthYears.add({ value: monthYear, label: monthYearLabel});
+    });
+
+    const orderedUniqueMonthYears = Array.from(uniqueMonthYears).sort()
+
+    setMonths(orderedUniqueMonthYears)
+  }
+
+  useEffect(() => {
+    loadTransactions()
+    loadDates()
+  }, [])
 
   const [filter, setFilter] = useState("all")
   const [selectedMonth, setSelectedMonth] = useState("all")
@@ -61,17 +101,9 @@ export default function TransactionsPage() {
 
     if (selectedMonth === "all") return matchesType
 
-    const [year, month] = transaction.date.split("-")
+    const [year, month, day] = transaction.created_at.split("T")[0].split("-")
     return matchesType && selectedMonth === `${year}-${month}`
   })
-
-  // 📅 Lista de meses para el select
-  const months = [
-    { value: "all", label: "Todos" },
-    { value: "2025-07", label: "Julio 2025" },
-    { value: "2025-08", label: "Agosto 2025" },
-    { value: "2025-09", label: "Septiembre 2025" },
-  ]
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -99,17 +131,17 @@ export default function TransactionsPage() {
             Todas
           </button>
           <button
-            onClick={() => setFilter("payment")}
+            onClick={() => setFilter("income")}
             className={`px-4 py-2 rounded-full text-sm font-medium ${
-              filter === "payment" ? "bg-green-500 text-white" : "bg-gray-100 text-gray-600"
+              filter === "income" ? "bg-green-500 text-white" : "bg-gray-100 text-gray-600"
             }`}
           >
             Enviados
           </button>
           <button
-            onClick={() => setFilter("received")}
+            onClick={() => setFilter("outcome")}
             className={`px-4 py-2 rounded-full text-sm font-medium ${
-              filter === "received" ? "bg-green-500 text-white" : "bg-gray-100 text-gray-600"
+              filter === "outcome" ? "bg-green-500 text-white" : "bg-gray-100 text-gray-600"
             }`}
           >
             Recibidos
@@ -142,34 +174,34 @@ export default function TransactionsPage() {
                 <div className="flex items-center space-x-3">
                   <div
                     className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                      transaction.type === "payment" ? "bg-red-100" : "bg-green-100"
+                      transaction.type === "income" ? "bg-green-100" : "bg-red-100"
                     }`}
                   >
                     <div
                       className={`w-3 h-3 rounded-full ${
-                        transaction.type === "payment" ? "bg-red-500" : "bg-green-500"
+                        transaction.type === "income" ? "bg-green-500" : "bg-red-500"
                       }`}
                     ></div>
                   </div>
                   <div>
                     <p className="font-medium text-gray-800">
-                      {transaction.type === "payment" ? transaction.recipient : transaction.sender}
+                      {transaction.type === "income" ? transaction.recipient : ""}
                     </p>
                     <p className="text-sm text-gray-500">{transaction.description}</p>
                     <p className="text-xs text-gray-400">
-                      {transaction.date} • {transaction.time} • {transaction.folio}
+                      {transaction.created_at.split("T")[0]} • {transaction.created_at.split("T")[1]}
                     </p>
                   </div>
                 </div>
                 <div className="text-right">
                   <p
                     className={`font-bold ${
-                      transaction.type === "payment" ? "text-red-600" : "text-green-600"
+                      transaction.type === "income" ? "text-green-600" : "text-red-600"
                     }`}
                   >
-                    {transaction.type === "payment" ? "-" : "+"}${transaction.amount}
+                    {transaction.type === "income" ? "+" : "-"}{formatCurrency(transaction.amount, transaction.currency)}
                   </p>
-                  <p className="text-xs text-gray-400 capitalize">{transaction.status}</p>
+                  <p className="text-xs text-gray-400 capitalize">{transaction.status === "P" ? "Completed" : "Canceled"}</p>
                 </div>
               </div>
             </Card>
