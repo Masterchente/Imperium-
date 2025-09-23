@@ -14,24 +14,48 @@ export default function RegisterWalletPage() {
   const [loading, setLoading] = useState(false)
   const router = useRouter()
 
+  // 🔹 Convierte $ilp... a URL Open Payments válida
+  const normalizePaymentPointer = (pointer: string) => {
+    if (pointer.startsWith("$")) {
+      const without$ = pointer.slice(1) // quitar el "$"
+      return `https://${without$}/.well-known/pay`
+    }
+    return pointer
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
 
     try {
-      // 👇 obtener usuario autenticado
       const { data: { user }, error: userError } = await supabase.auth.getUser()
-
       if (userError || !user) {
         alert("Debes iniciar sesión para registrar una wallet")
         setLoading(false)
         return
       }
+        // 👇 validar con backend (que sí tiene las keys de Open Payments)
+        const res = await fetch("/api/open-payments", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ walletUrl }),
+        })
 
-      // 👇 insertar wallet directamente con user.id
+        const data = await res.json()
+
+        console.log(data)
+
+        if (data.error) {
+          alert(data.error)
+          setLoading(false)
+          return
+        }
+
+
+      // 👇 guardar en DB (guardamos el Payment Pointer original, no el .well-known)
       const { error } = await supabase.from("wallets").insert([
         {
-          user_id: user.id,  // 👈 usamos el UUID de Supabase Auth
+          user_id: user.id,
           name,
           url: walletUrl,
           color: walletColor,
@@ -55,13 +79,11 @@ export default function RegisterWalletPage() {
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-white p-6">
-      {/* Header con logo */}
       <div className="flex items-center space-x-2 mb-40 self-start">
         <Image src="/imperium-logo.png" alt="Imperium Logo" width={50} height={50} />
         <span className="text-sm text-gray-500">Imperium</span>
       </div>
 
-      {/* Contenedor */}
       <div className="w-full max-w-sm bg-white rounded-lg text-center">
         <h1 className="text-2xl font-bold text-[#225b59] mb-6">Registrar Wallet</h1>
 
@@ -76,7 +98,7 @@ export default function RegisterWalletPage() {
 
           <Input
             type="text"
-            placeholder="URL Wallet"
+            placeholder="URL Wallet (Payment Pointer)"
             value={walletUrl}
             onChange={(e) => setWalletUrl(e.target.value)}
             className="rounded-full border border-gray-300 px-4 py-2"
