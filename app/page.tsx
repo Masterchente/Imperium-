@@ -18,8 +18,7 @@ export default function HomePage() {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-b from-white via-green-50 to-green-200">
         <div className="flex flex-col items-center space-y-8">
-          <ImperiumLogo className="w-24 h-24" />
-          <h1 className="text-3xl font-bold text-gray-800 tracking-wide">IMPERIUM</h1>
+          <ImperiumLogo className="w-50 h-50" />
         </div>
       </div>
     )
