@@ -7,10 +7,8 @@ import { ChevronDown } from "lucide-react"
 import { supabase } from "@/lib/supabaseClient"
 
 export default function PayConfirmPage() {
-  const [paymentData] = useState({
+  const [paymentData, setPaymentData] = useState({
     amount: "1000.00",
-    recipient: "Jimena Menendes Medina",
-    wallet: "Wallet 1",
     description: "inscripción",
     date: "23/09/2025",
   })
@@ -19,6 +17,7 @@ export default function PayConfirmPage() {
   const [showWalletDropdown, setShowWalletDropdown] = useState(false)
   const [userWallets, setUserWallets] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [submitLoading, setSubmitLoading] = useState(false)
 
   // Fetch user wallets
   useEffect(() => {
@@ -47,16 +46,59 @@ export default function PayConfirmPage() {
       }
     }
 
+    const localStorageDataQR = localStorage.getItem('scannedQRData')
+    const dataQR = JSON.parse(localStorageDataQR)
+
+    setPaymentData({
+      amount: parseFloat(dataQR?.amount).toFixed(2),
+      description: dataQR?.description,
+      date: dataQR?.created_at.split("T")[0].replaceAll("-", "/"),
+      created_at: dataQR?.created_at
+    })
+
     fetchWallets()
   }, [])
 
   const selectedWalletData = userWallets.find(w => w.id.toString() === selectedWallet)
 
-  const handleConfirmPayment = () => {
+  const handleConfirmPayment = async () => {
     if (!selectedWallet) {
       alert("Por favor, selecciona una wallet para confirmar el pago")
       return
     }
+
+    setSubmitLoading(true)
+
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+
+      if (!user) {
+        alert("Debes iniciar sesión")
+        throw new Error("Debes Iniciar sesion")
+      }
+
+      const { data, error } = await supabase
+        .from("transactions")
+        .insert({
+          user_id: user.id,
+          wallet_id: selectedWallet,
+          amount: paymentData?.amount,
+          type: "outcome",
+          created_at: paymentData?.created_at,
+          recipient: "User",
+          description: paymentData?.description,
+          status: "P",
+          currency: "USD"
+        })
+
+      if(error) throw error
+    } catch (error) {
+      alert("No se pudo registrar la transaccion")
+      throw error
+    }
+
+    setSubmitLoading(false)
+
     // Simulate payment processing - redirect to success
     window.location.href = "/pay/success"
   }
@@ -78,16 +120,6 @@ export default function PayConfirmPage() {
 
         {/* Details Card */}
         <Card className="bg-gray-50 p-5 rounded-2xl space-y-4 border-0 shadow-sm">
-          <div className="flex justify-between items-start">
-            <p className="text-gray-600 text-sm">Receptor</p>
-            <p className="text-green-600 font-medium text-sm text-right max-w-[60%]">{paymentData.recipient}</p>
-          </div>
-
-          <div className="flex justify-between items-center">
-            <p className="text-gray-600 text-sm">Wallet</p>
-            <p className="text-green-600 font-medium text-sm">{selectedWalletData ? selectedWalletData.name : "Selecciona una wallet"}</p>
-          </div>
-
           <div className="flex justify-between items-center">
             <p className="text-gray-600 text-sm">Descripción</p>
             <p className="text-green-600 font-medium text-sm">{paymentData.description}</p>
@@ -179,7 +211,7 @@ export default function PayConfirmPage() {
           disabled={!selectedWallet}
           className="w-full bg-green-500 hover:bg-green-600 text-white font-medium py-3 rounded-xl text-base disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          Aceptar
+          {submitLoading ? "Confirmando" : "Aceptar"}
         </Button>
       </div>
     </div>
