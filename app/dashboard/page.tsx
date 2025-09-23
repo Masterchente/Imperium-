@@ -4,6 +4,8 @@ import { useEffect, useState } from "react"
 import { ImperiumLogo } from "@/components/imperium-logo"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
 import { Search, Settings, User, Edit, Trash2, Plus } from "lucide-react"
 import Image from "next/image"
 import { supabase } from "@/lib/supabaseClient"
@@ -15,6 +17,14 @@ export default function DashboardPage() {
     { id: 2, amount: "MXN$ 10", type: "income", color: "text-green-600" },
     { id: 3, amount: "MXN$ 1500", type: "expense", color: "text-red-600" },
   ])
+
+  // Estados para modales
+  const [isEditOpen, setIsEditOpen] = useState(false)
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+  const [editingWallet, setEditingWallet] = useState<any>(null)
+  const [newName, setNewName] = useState("")
+  const [newColor, setNewColor] = useState("#34D399")
+  const [walletToDelete, setWalletToDelete] = useState<any>(null)
 
   // 🔹 1. Traer wallets del usuario autenticado
   useEffect(() => {
@@ -40,37 +50,50 @@ export default function DashboardPage() {
     fetchWallets()
   }, [])
 
-  // 🔹 2. Editar wallet (nombre + color)
-  const handleEdit = async (wallet: any) => {
-    const newName = prompt("Nuevo nombre de la wallet:", wallet.name)
-    if (!newName) return
-    const newColor = prompt("Nuevo color HEX (#xxxxxx):", wallet.color)
-    if (!newColor) return
+  // 🔹 2. Abrir modal de edición
+  const openEditModal = (wallet: any) => {
+    setEditingWallet(wallet)
+    setNewName(wallet.name)
+    setNewColor(wallet.color)
+    setIsEditOpen(true)
+  }
+
+  // 🔹 3. Guardar cambios
+  const handleSave = async () => {
+    if (!editingWallet) return
 
     const { error } = await supabase
       .from("wallets")
       .update({ name: newName, color: newColor })
-      .eq("id", wallet.id)
+      .eq("id", editingWallet.id)
 
     if (error) {
       alert("Error al actualizar la wallet")
       console.error(error)
     } else {
-      setWallets(wallets.map((w) => (w.id === wallet.id ? { ...w, name: newName, color: newColor } : w)))
+      setWallets(wallets.map((w) => (w.id === editingWallet.id ? { ...w, name: newName, color: newColor } : w)))
+      setIsEditOpen(false)
     }
   }
 
-  // 🔹 3. Borrar wallet
-  const handleDelete = async (id: number) => {
-    if (!confirm("¿Seguro que quieres borrar esta wallet?")) return
+  // 🔹 4. Abrir modal de borrar
+  const openDeleteModal = (wallet: any) => {
+    setWalletToDelete(wallet)
+    setIsDeleteOpen(true)
+  }
 
-    const { error } = await supabase.from("wallets").delete().eq("id", id)
+  // 🔹 5. Confirmar borrar
+  const handleDelete = async () => {
+    if (!walletToDelete) return
+
+    const { error } = await supabase.from("wallets").delete().eq("id", walletToDelete.id)
 
     if (error) {
       alert("Error al borrar la wallet")
       console.error(error)
     } else {
-      setWallets(wallets.filter((w) => w.id !== id))
+      setWallets(wallets.filter((w) => w.id !== walletToDelete.id))
+      setIsDeleteOpen(false)
     }
   }
 
@@ -117,10 +140,10 @@ export default function DashboardPage() {
                   <span className="font-medium text-[20px]">{wallet.name}</span>
                 </div>
                 <div className="flex items-center space-x-4">
-                  <button onClick={() => handleEdit(wallet)} className="flex items-center space-x-1 text-blue-600 text-sm">
+                  <button onClick={() => openEditModal(wallet)} className="flex items-center space-x-1 text-blue-600 text-sm">
                     <Edit size={14} /> <span>Editar</span>
                   </button>
-                  <button onClick={() => handleDelete(wallet.id)} className="flex items-center space-x-1 text-red-600 text-sm">
+                  <button onClick={() => openDeleteModal(wallet)} className="flex items-center space-x-1 text-red-600 text-sm">
                     <Trash2 size={14} /> <span>Borrar</span>
                   </button>
                 </div>
@@ -201,6 +224,37 @@ export default function DashboardPage() {
         <div className="absolute w-80 h-80 bg-[#B0F1CE] rounded-full ml-20"></div>
         <div className="absolute w-80 h-80 bg-[#779CAB] rounded-full ml-60"></div>
       </div>
+
+      {/* Modal Editar */}
+      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Editar Wallet</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nuevo nombre" />
+            <Input type="color" value={newColor} onChange={(e) => setNewColor(e.target.value)} className="w-16 h-10 cursor-pointer" />
+          </div>
+          <DialogFooter>
+            <Button onClick={() => setIsEditOpen(false)} variant="outline">Cancelar</Button>
+            <Button onClick={handleSave}>Guardar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal Borrar */}
+      <Dialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>¿Eliminar Wallet?</DialogTitle>
+          </DialogHeader>
+          <p className="text-gray-600">Esta acción también eliminará sus transacciones asociadas.</p>
+          <DialogFooter>
+            <Button onClick={() => setIsDeleteOpen(false)} variant="outline">Cancelar</Button>
+            <Button onClick={handleDelete} className="bg-red-600 hover:bg-red-700">Eliminar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
