@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useRef } from "react"
+import { useState, useEffect, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Download, CheckCircle } from "lucide-react"
@@ -8,7 +8,7 @@ import jsPDF from 'jspdf'
 import html2canvas from 'html2canvas'
 
 export default function PaySuccessPage() {
-  const [paymentData] = useState({
+  const [paymentData, setPaymentData] = useState({
     amount: "1000.00",
     recipient: "Jimena Menendes Medina", 
     folio: "ENT 333",
@@ -16,6 +16,18 @@ export default function PaySuccessPage() {
     description: "inscripción", 
     date: "23/09/2025",
   })
+
+  useEffect(() => {
+    const localDataQR = localStorage.getItem('scannedQRData')
+    const dataQR = JSON.parse(localDataQR)
+
+    setPaymentData({
+      amount: parseFloat(dataQR.amount).toFixed(2),
+      recipient: "User", 
+      description: dataQR.description,
+      date: dataQR?.created_at.split("T")[0].replaceAll("-", "/"),
+    })
+  }, [])
 
   const [isDownloading, setIsDownloading] = useState(false)
   const receiptRef = useRef<HTMLDivElement>(null)
@@ -181,18 +193,8 @@ export default function PaySuccessPage() {
           </div>
 
           <div className="flex justify-between items-center">
-            <p className="text-gray-600 text-sm">Folio</p>
-            <p className="text-[#32DE8A] font-medium text-sm">{paymentData.folio}</p>
-          </div>
-
-          <div className="flex justify-between items-center">
             <p className="text-gray-600 text-sm">Monto</p>
             <p className="text-[#32DE8A] font-medium text-sm">${paymentData.amount}</p>
-          </div>
-
-          <div className="flex justify-between items-center">
-            <p className="text-gray-600 text-sm">Wallet</p>
-            <p className="text-[#32DE8A] font-medium text-sm">{paymentData.wallet}</p>
           </div>
 
           <div className="flex justify-between items-center">
