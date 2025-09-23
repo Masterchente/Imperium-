@@ -4,20 +4,53 @@ import { useState } from "react"
 import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { useRouter } from "next/navigation" // 👈 Importar el router
+import { useRouter } from "next/navigation"
+import { supabase } from "@/lib/supabaseClient"
 
 export default function RegisterWalletPage() {
   const [name, setName] = useState("")
   const [walletUrl, setWalletUrl] = useState("")
   const [walletColor, setWalletColor] = useState("#34D399")
-  const router = useRouter() // 👈 inicializamos el router
+  const [loading, setLoading] = useState(false)
+  const router = useRouter()
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    console.log("Wallet registrada:", { name, walletUrl, walletColor })
+    setLoading(true)
 
-    // 👇 Redirige a dashboard
-    router.push("/dashboard")
+    try {
+      // 👇 obtener usuario autenticado
+      const { data: { user }, error: userError } = await supabase.auth.getUser()
+
+      if (userError || !user) {
+        alert("Debes iniciar sesión para registrar una wallet")
+        setLoading(false)
+        return
+      }
+
+      // 👇 insertar wallet directamente con user.id
+      const { error } = await supabase.from("wallets").insert([
+        {
+          user_id: user.id,  // 👈 usamos el UUID de Supabase Auth
+          name,
+          url: walletUrl,
+          color: walletColor,
+        },
+      ])
+
+      if (error) {
+        console.error("Error al registrar wallet:", error)
+        alert("Hubo un error al registrar la wallet")
+      } else {
+        alert("Wallet registrada con éxito")
+        router.push("/dashboard")
+      }
+    } catch (err) {
+      console.error("Error inesperado:", err)
+      alert("Error inesperado al registrar la wallet")
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -32,7 +65,6 @@ export default function RegisterWalletPage() {
       <div className="w-full max-w-sm bg-white rounded-lg text-center">
         <h1 className="text-2xl font-bold text-[#225b59] mb-6">Registrar Wallet</h1>
 
-        {/* Formulario */}
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
             type="text"
@@ -43,7 +75,7 @@ export default function RegisterWalletPage() {
           />
 
           <Input
-            type="url"
+            type="text"
             placeholder="URL Wallet"
             value={walletUrl}
             onChange={(e) => setWalletUrl(e.target.value)}
@@ -62,9 +94,10 @@ export default function RegisterWalletPage() {
 
           <Button
             type="submit"
+            disabled={loading}
             className="w-full bg-[#34D399] hover:bg-[#059669] text-white font-medium py-2 rounded-full"
           >
-            Agregar
+            {loading ? "Agregando..." : "Agregar"}
           </Button>
         </form>
       </div>
