@@ -1,11 +1,26 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { ImperiumLogo } from "@/components/imperium-logo"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Search, Settings, User, Edit, Trash2, Plus } from "lucide-react"
 import Image from 'next/image'
+import { supabase } from '../../lib/supabaseClient'
+
+interface Transaction {
+  id: number,
+  amount: number,
+  color: string,
+  type: string,
+}
+
+function formatCurrency(amount: number, currency: string) {
+  return new Intl.NumberFormat('es-MX', {
+    style: 'currency',
+    currency: currency,
+  }).format(amount);
+}
 
 export default function DashboardPage() {
   const [wallets] = useState([
@@ -13,11 +28,30 @@ export default function DashboardPage() {
     { id: 2, name: "Wallet 2", balance: "MXN$ 10", color: "[#F2BF27]" },
   ])
 
-  const [transactions] = useState([
-    { id: 1, amount: "MXN$ 590", type: "income", color: "text-green-600" },
-    { id: 2, amount: "MXN$ 10", type: "income", color: "text-green-600" },
-    { id: 3, amount: "MXN$ 1500", type: "expense", color: "text-red-600" },
-  ])
+  const [transactions, setTransactions] = useState<Transaction[]>([])
+
+  const loadTransactions = async () => {
+    const { data: { user } } = await supabase.auth.getUser()
+
+    if(!user?.id) throw new Error("User not Found")
+
+    const { data, error} = await supabase
+      .from("transactions")
+      .select("id, amount, color, type")
+      .order("creative_add", { ascending: false })
+      .eq("user_id", user.id)
+      .limit(3)
+
+    if (error) throw error
+
+    console.log(data)
+
+    setTransactions(data)
+  }
+
+  useEffect(() => {
+    loadTransactions()
+  }, [])
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -116,12 +150,16 @@ export default function DashboardPage() {
           </div>
           <div className="bg-[#DDF2E8] rounded-xl p-8">
             <Card className="bg-white p-4 rounded-xl space-y-1 shadow-lg shadow-black/30">
-              {transactions.map((transaction) => (
+              {transactions.length > 0 ? transactions.map((transaction) => (
                 <div key={transaction.id} className="flex items-center space-x-3">
                   <div className="w-3 h-3 bg-secondary rounded-full"></div>
-                  <span className={`font-medium ${transaction.color}`}>{transaction.amount}</span>
+                  <span className={`font-medium text-[${transaction.color}]`}>{formatCurrency(transaction.amount, transaction.type)}</span>
                 </div>
-              ))}
+              )) : (
+                <div className="flex items-center space-x-3">
+                  <p>No hay transacciones recientes ...</p>
+                </div>
+              )}
             </Card>
           </div>
         </div>
