@@ -1,8 +1,9 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { ArrowLeft, Copy, CheckCircle, QrCode, Wallet, ChevronDown } from "lucide-react"
+import { supabase } from "@/lib/supabaseClient"
 
 export default function ReceivePage() {
   const [amount, setAmount] = useState("0.00")
@@ -10,13 +11,38 @@ export default function ReceivePage() {
   const [description, setDescription] = useState("")
   const [copied, setCopied] = useState(false)
   const [showWalletDropdown, setShowWalletDropdown] = useState(false)
+  const [userWallets, setUserWallets] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
 
-  // Datos simulados de wallets del usuario
-  const userWallets = [
-    { id: "1", name: "Wallet Principal", address: "0x742d35Cc6634C0532925a3b8...", type: "ETH" },
-    { id: "2", name: "Wallet de Ahorros", address: "0x8a3b7Cc8922925a3b8742d...", type: "BTC" },
-    { id: "3", name: "Wallet Comercial", address: "0x3b8a742d35Cc60532925a3...", type: "USDT" }
-  ]
+  // 🔹 Obtener wallets reales del usuario autenticado
+  useEffect(() => {
+    const fetchWallets = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user) {
+          alert("Debes iniciar sesión")
+          return
+        }
+
+        const { data, error } = await supabase
+          .from("wallets")
+          .select("*")
+          .eq("user_id", user.id)
+
+        if (error) {
+          console.error("Error al traer wallets:", error)
+        } else {
+          setUserWallets(data || [])
+        }
+      } catch (err) {
+        console.error("Error inesperado:", err)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchWallets()
+  }, [])
 
   const handleGenerateQR = () => {
     // Validar que todos los datos necesarios estén completos
@@ -31,7 +57,7 @@ export default function ReceivePage() {
     }
 
     // Obtener datos de la wallet seleccionada
-    const walletData = userWallets.find(w => w.id === selectedWallet)
+    const walletData = userWallets.find(w => w.id.toString() === selectedWallet)
     const walletName = walletData ? walletData.name : "Wallet desconocida"
     
     // Crear URL con todos los parámetros
@@ -39,25 +65,25 @@ export default function ReceivePage() {
       amount: amount,
       wallet: walletName,
       description: description || `Pago a ${walletName}`,
-      walletAddress: walletData?.address || "",
-      walletType: walletData?.type || ""
+      walletAddress: walletData?.url || "",
+      walletType: "CRYPTO"
     })
     
     console.log("📤 Navegando a QR con datos:", {
       amount,
       wallet: walletName,
       description: description || `Pago a ${walletName}`,
-      walletAddress: walletData?.address,
-      walletType: walletData?.type
+      walletAddress: walletData?.url,
+      walletType: "CRYPTO"
     })
     
     window.location.href = `/receive/qr?${params.toString()}`
   }
 
   const handleCopyWallet = () => {
-    const wallet = userWallets.find(w => w.id === selectedWallet)
+    const wallet = userWallets.find(w => w.id.toString() === selectedWallet)
     if (wallet) {
-      navigator.clipboard.writeText(wallet.address)
+      navigator.clipboard.writeText(wallet.url)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     }
@@ -70,7 +96,7 @@ export default function ReceivePage() {
     return formatted
   }
 
-  const selectedWalletData = userWallets.find(w => w.id === selectedWallet)
+  const selectedWalletData = userWallets.find(w => w.id.toString() === selectedWallet)
 
   return (
     <div className="min-h-screen bg-white">
@@ -147,26 +173,42 @@ export default function ReceivePage() {
               {/* Dropdown menu */}
               {showWalletDropdown && (
                 <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg z-10">
-                  {userWallets.map((wallet) => (
-                    <button
-                      key={wallet.id}
-                      onClick={() => {
-                        setSelectedWallet(wallet.id)
-                        setShowWalletDropdown(false)
-                      }}
-                      className="w-full flex items-center gap-3 p-3 hover:bg-green-50 transition-colors first:rounded-t-xl last:rounded-b-xl"
-                    >
-                      <div className="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center">
-                        <span className="text-xs font-bold" style={{ color: '#32DE8A' }}>
-                          {wallet.type}
-                        </span>
-                      </div>
-                      <div className="text-left">
-                        <div className="font-medium text-gray-800">{wallet.name}</div>
-                        <div className="text-xs text-gray-500 font-mono">{wallet.address}</div>
-                      </div>
-                    </button>
-                  ))}
+                  {loading ? (
+                    <div className="p-3 text-center text-gray-500">
+                      Cargando wallets...
+                    </div>
+                  ) : userWallets.length === 0 ? (
+                    <div className="p-3 text-center text-gray-500">
+                      No tienes wallets registradas.
+                      <button 
+                        onClick={() => window.location.href = '/Register-wallet'}
+                        className="block w-full mt-2 text-green-600 hover:text-green-800 font-medium"
+                      >
+                        Agregar una wallet
+                      </button>
+                    </div>
+                  ) : (
+                    userWallets.map((wallet) => (
+                      <button
+                        key={wallet.id}
+                        onClick={() => {
+                          setSelectedWallet(wallet.id.toString())
+                          setShowWalletDropdown(false)
+                        }}
+                        className="w-full flex items-center gap-3 p-3 hover:bg-green-50 transition-colors first:rounded-t-xl last:rounded-b-xl"
+                      >
+                        <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ backgroundColor: wallet.color || '#32DE8A' }}>
+                          <span className="text-xs font-bold text-white">
+                            {wallet.name.charAt(0).toUpperCase()}
+                          </span>
+                        </div>
+                        <div className="text-left">
+                          <div className="font-medium text-gray-800">{wallet.name}</div>
+                          <div className="text-xs text-gray-500 font-mono">{wallet.url}</div>
+                        </div>
+                      </button>
+                    ))
+                  )}
                 </div>
               )}
             </div>
@@ -192,8 +234,8 @@ export default function ReceivePage() {
         {/* Botón Generar QR  */}
         <div className="w-full max-w-sm pt-4">
           <Button
-            onClick={handleGenerateQR}
-            disabled={!amount || parseFloat(amount) <= 0 || !selectedWallet}
+            onClick={userWallets.length === 0 ? () => window.location.href = '/Register-wallet' : handleGenerateQR}
+            disabled={loading || (userWallets.length > 0 && (!amount || parseFloat(amount) <= 0 || !selectedWallet))}
             className="w-full text-white font-bold py-4 rounded-xl text-lg transition-all duration-200 hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
             style={{ 
               backgroundColor: '#32DE8A',
@@ -202,14 +244,23 @@ export default function ReceivePage() {
           >
             <div className="flex items-center gap-2">
               <QrCode className="w-5 h-5" />
-              Generar Código QR
+              {loading 
+                ? "Cargando..." 
+                : userWallets.length === 0 
+                ? "Registra una Wallet" 
+                : "Generar Código QR"
+              }
             </div>
           </Button>
           
           {/* Información adicional */}
           <div className="text-center mt-4">
             <p className="text-xs text-gray-400">
-              {!selectedWallet 
+              {loading 
+                ? "Cargando tus wallets..." 
+                : userWallets.length === 0
+                ? "Necesitas registrar una wallet primero"
+                : !selectedWallet 
                 ? "Selecciona una wallet para generar el código QR" 
                 : "Al generar el QR, podrás compartirlo para recibir pagos al instante"
               }

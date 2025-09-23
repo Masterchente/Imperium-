@@ -51,6 +51,64 @@ export default function DashboardPage() {
     loadTransactions()
   }, [])
 
+  // 🔹 1. Traer wallets del usuario autenticado
+  useEffect(() => {
+    const fetchWallets = async () => {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) {
+        alert("Debes iniciar sesión")
+        return
+      }
+
+      const { data, error } = await supabase
+        .from("wallets")
+        .select("*")
+        .eq("user_id", user.id)
+
+      if (error) {
+        console.error("Error al traer wallets:", error)
+      } else {
+        setWallets(data)
+      }
+    }
+
+    fetchWallets()
+  }, [])
+
+  // 🔹 2. Editar wallet (nombre + color)
+  const handleEdit = async (wallet: any) => {
+    const newName = prompt("Nuevo nombre de la wallet:", wallet.name)
+    if (!newName) return
+    const newColor = prompt("Nuevo color HEX (#xxxxxx):", wallet.color)
+    if (!newColor) return
+
+    const { error } = await supabase
+      .from("wallets")
+      .update({ name: newName, color: newColor })
+      .eq("id", wallet.id)
+
+    if (error) {
+      alert("Error al actualizar la wallet")
+      console.error(error)
+    } else {
+      setWallets(wallets.map((w) => (w.id === wallet.id ? { ...w, name: newName, color: newColor } : w)))
+    }
+  }
+
+  // 🔹 3. Borrar wallet
+  const handleDelete = async (id: number) => {
+    if (!confirm("¿Seguro que quieres borrar esta wallet?")) return
+
+    const { error } = await supabase.from("wallets").delete().eq("id", id)
+
+    if (error) {
+      alert("Error al borrar la wallet")
+      console.error(error)
+    } else {
+      setWallets(wallets.filter((w) => w.id !== id))
+    }
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
@@ -72,7 +130,7 @@ export default function DashboardPage() {
         {/* Add Wallet Section */}
         <Card
           onClick={() => (window.location.href = "/Register-wallet")}
-          className="bg-card/61 hover:bg-card py-1 px-6 rounded-full"
+          className="bg-card/61 hover:bg-card py-1 px-6 rounded-full cursor-pointer"
         >
           <div className="flex items-center justify-between">
             <span className="font-medium text-[23px] text-secondary">Agregar Wallet</span>
@@ -82,21 +140,28 @@ export default function DashboardPage() {
           </div>
         </Card>
 
-        {/* Wallets */}
+        {/* Wallets reales */}
         <div className="space-y-2 m-3">
-          {wallets.map((wallet) => (
-            <div className={`flex items-center justify-between`}>
-              <div className="flex items-center space-x-3">
-                <span className={`font-medium text-${wallet.color} text-[23px]`}>{wallet.name}</span>
+          {wallets.length === 0 ? (
+            <p className="text-gray-500 text-center">No tienes wallets registradas</p>
+          ) : (
+            wallets.map((wallet) => (
+              <div key={wallet.id} className="flex items-center justify-between bg-white shadow p-3 rounded-lg">
+                <div className="flex items-center space-x-3">
+                  <div className="w-5 h-5 rounded-full" style={{ backgroundColor: wallet.color }}></div>
+                  <span className="font-medium text-[20px]">{wallet.name}</span>
+                </div>
+                <div className="flex items-center space-x-4">
+                  <button onClick={() => handleEdit(wallet)} className="flex items-center space-x-1 text-blue-600 text-sm">
+                    <Edit size={14} /> <span>Editar</span>
+                  </button>
+                  <button onClick={() => handleDelete(wallet.id)} className="flex items-center space-x-1 text-red-600 text-sm">
+                    <Trash2 size={14} /> <span>Borrar</span>
+                  </button>
+                </div>
               </div>
-              <div className="flex items-center space-x-2">
-                <Edit className={`text-${wallet.color}`} size={10}/>
-                <span className={`text-sm text-${wallet.color} text-[10px]`}>Editar</span>
-                <Trash2 className={`text-${wallet.color}`} size={10} />
-                <span className={`text-sm text-${wallet.color} text-[10px]`}>Borrar</span>
-              </div>
-            </div>
-          ))}
+            ))
+          )}
         </div>
 
         {/* Action Buttons */}
@@ -105,7 +170,7 @@ export default function DashboardPage() {
             onClick={() => (window.location.href = "/pay")}
             className="bg-white hover:bg-card/20 rounded-xl flex flex-col items-center space-y-2 h-full shadow-lg"
           >
-            <Image src="/scan.svg" alt="Logo de Scan" width={64} height={57}/>
+            <Image src="/scan.svg" alt="Logo de Scan" width={64} height={57} />
             <span className="text-[15px] text-secondary">Pagar</span>
           </Button>
 
@@ -113,7 +178,7 @@ export default function DashboardPage() {
             onClick={() => (window.location.href = "/receive")}
             className="bg-white hover:bg-card/20 rounded-xl flex flex-col items-center space-y-2 h-full shadow-lg"
           >
-            <Image src="/pay-code-scan.svg" alt="Logo de QR Get" width={64} height={57}/>
+            <Image src="/pay-code-scan.svg" alt="Logo de QR Get" width={64} height={57} />
             <span className="text-[15px] text-secondary">Recibir</span>
           </Button>
         </div>
@@ -140,11 +205,12 @@ export default function DashboardPage() {
 
         {/* Recent Transactions */}
         <div className="space-y-2">
-          <div className="flex items-center justify-between hover:bg-card/20 rounded-lg px-2 py-1" onClick={() => (window.location.href = "/transactions")}>
+          <div
+            className="flex items-center justify-between hover:bg-card/20 rounded-lg px-2 py-1"
+            onClick={() => (window.location.href = "/transactions")}
+          >
             <h3 className="font-semibold text-[20px] text-secondary">Últimos movimientos</h3>
-            <div className="text-[20px] text-secondary mr-2">
-              {">"}
-            </div>
+            <div className="text-[20px] text-secondary mr-2">{">"}</div>
           </div>
           <div className="bg-[#DDF2E8] rounded-xl p-8">
             <Card className="bg-white p-4 rounded-xl space-y-1 shadow-lg shadow-black/30">
