@@ -138,28 +138,51 @@ export default function ReceiveQRPage() {
   }
 
   const handleShare = async () => {
-    const shareUrl = `${window.location.origin}/receive/qr?amount=${amount}&wallet=${encodeURIComponent(wallet)}&description=${encodeURIComponent(description)}`
-    
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: "Código QR de Pago - IMPERIUM",
-          text: `Solicitud de pago por $${amount} - ${description}`,
-          url: shareUrl,
-        })
-        console.log("✅ Compartido exitosamente")
-      } catch (error) {
-        console.log("Usuario canceló compartir")
+    if (!qrDataUrl) {
+      alert("QR no disponible para compartir")
+      return
+    }
+
+    try {
+      // Convertir el QR a blob para compartir como imagen
+      const response = await fetch(qrDataUrl)
+      const blob = await response.blob()
+      const file = new File([blob], `QR_Imperium_${amount}.png`, { type: 'image/png' })
+      
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            title: "Código QR de Pago - IMPERIUM",
+            text: `Solicitud de pago por $${amount} - ${description}`,
+            files: [file]
+          })
+          console.log("✅ Imagen compartida exitosamente")
+        } catch (error) {
+          console.log("Usuario canceló compartir")
+        }
+      } else {
+        // Fallback: copiar la imagen al portapapeles si es posible
+        try {
+          await navigator.clipboard.write([
+            new ClipboardItem({
+              'image/png': blob
+            })
+          ])
+          alert("✅ Imagen QR copiada al portapapeles")
+          console.log("📋 Imagen QR copiada al portapapeles")
+        } catch (clipboardError) {
+          // Si no se puede copiar imagen, usar descarga como fallback
+          const link = document.createElement('a')
+          link.href = URL.createObjectURL(blob)
+          link.download = `QR_Imperium_${amount}_${new Date().toISOString().split('T')[0]}.png`
+          link.click()
+          URL.revokeObjectURL(link.href)
+          alert("✅ QR descargado (compartir no disponible)")
+        }
       }
-    } else {
-      try {
-        await navigator.clipboard.writeText(shareUrl)
-        alert("✅ Enlace copiado al portapapeles")
-        console.log("📋 URL copiada:", shareUrl)
-      } catch (error) {
-        console.error("❌ Error al copiar:", error)
-        alert("No se pudo copiar el enlace")
-      }
+    } catch (error) {
+      console.error("❌ Error al compartir:", error)
+      alert("No se pudo compartir el código QR")
     }
   }
 
@@ -228,43 +251,9 @@ export default function ReceiveQRPage() {
     link.click()
     
     console.log("✅ QR descargado exitosamente como:", filename)
-    
-    // También descargar los datos como archivo de texto para debugging
-    downloadQRData(timestamp)
   }
 
-  const downloadQRData = (timestamp: string) => {
-    try {
-      const paymentData = {
-        type: "IMPERIUM_PAYMENT_REQUEST",
-        version: "1.0",
-        amount: parseFloat(amount),
-        currency: walletType || "USD",
-        description: description || "Pago IMPERIUM",
-        wallet_name: wallet,
-        wallet_address: walletAddress || "",
-        wallet_type: walletType || "",
-        payment_id: `PAY_${Date.now()}`,
-        recipient: "Usuario IMPERIUM",
-        created_at: new Date().toISOString(),
-        expires_at: new Date(Date.now() + 5 * 60 * 1000).toISOString()
-      }
-      
-      const jsonString = JSON.stringify(paymentData, null, 2)
-      const blob = new Blob([jsonString], { type: 'application/json' })
-      const url = URL.createObjectURL(blob)
-      
-      const link = document.createElement('a')
-      link.download = `QR_Data_Imperium_${amount}_${wallet}_${timestamp}.json`
-      link.href = url
-      link.click()
-      
-      URL.revokeObjectURL(url)
-      console.log("📄 Datos JSON descargados para debugging")
-    } catch (error) {
-      console.log("⚠️ No se pudo descargar los datos JSON:", error)
-    }
-  }
+
 
   return (
     <div className="min-h-screen bg-[#FFF9F7] flex flex-col items-center px-6 py-4">
