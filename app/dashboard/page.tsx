@@ -25,7 +25,7 @@ function formatCurrency(amount: number, currency: string) {
 }
 
 export default function DashboardPage() {
-  const [wallets] = useState([
+  const [wallets, setWallets] = useState([
     { id: 1, name: "Wallet 1", balance: "MXN$ 590", color: "[#35524A]" },
     { id: 2, name: "Wallet 2", balance: "MXN$ 10", color: "[#F2BF27]" },
   ])
